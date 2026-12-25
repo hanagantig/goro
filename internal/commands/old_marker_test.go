@@ -181,7 +181,8 @@ func TestOldMarkerOwnerGetsNoDepFiles(t *testing.T) {
 }
 
 // assertOldMarkerShown checks that printed lists every old-header file with its action and holds
-// the hint: why goro skipped them, how to hand one over and how to keep one.
+// the hint: why goro skipped them, how to hand one over without losing the edits in it, and how to
+// keep one.
 func assertOldMarkerShown(t *testing.T, printed string) {
 	t.Helper()
 
@@ -190,9 +191,14 @@ func assertOldMarkerShown(t *testing.T, printed string) {
 			t.Errorf("output has no skip-old-marker line for %s:\n%s", path, printed)
 		}
 	}
-	if !hasLineWith(printed, "skip-old-marker:", "older goro versions", "never regenerated", "your edits",
-		"replace", currentMarker, "delete the header line") {
+	if !hasLineWith(printed, "skip-old-marker:", "older goro versions", "may hold your edits",
+		"first move your edits out of it, then replace its header line", currentMarker,
+		"the next update regenerates the file", "To keep it as yours, delete the header line.") {
 		t.Errorf("output doesn't explain skip-old-marker:\n%s", printed)
+	}
+	// Some older versions did regenerate a few of the files outside internal/app.
+	if strings.Contains(printed, "never regenerated") {
+		t.Errorf("output says older goro versions never regenerated these files:\n%s", printed)
 	}
 }
 
