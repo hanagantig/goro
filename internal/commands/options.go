@@ -46,6 +46,11 @@ const (
 	// ActionSkipUnmarked: a file at a generated path without the generated marker. It belongs
 	// to the user; goro doesn't write it and warns about it.
 	ActionSkipUnmarked Action = "skip-unmarked"
+	// ActionSkipOldMarker: a file at a generated path other than internal/app/container.go whose
+	// only marker is the header older goro versions wrote. Those versions never regenerated it, so
+	// it may hold the user's edits; goro doesn't write it and says how to hand it over or keep it
+	// (ADR 0004).
+	ActionSkipOldMarker Action = "skip-old-marker"
 	// ActionOrphan: code that goro.yaml doesn't list (a use case method file, a service or
 	// adapter package, a dep_*.go file). goro keeps it and reports it.
 	ActionOrphan Action = "orphan"
