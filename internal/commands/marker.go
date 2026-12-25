@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 )
 
 // marker is the line goro puts before the package clause of every file it owns and regenerates
@@ -91,11 +92,12 @@ var appFiles = []string{"app.go", "container.go", "database.go", "http.go", "log
 func requireProject(command, workDir string) error {
 	for _, name := range appFiles {
 		info, err := os.Stat(filepath.Join(workDir, "internal", "app", name))
-		if errors.Is(err, fs.ErrNotExist) {
+		// ENOTDIR: internal or internal/app is a file, so there is no project either.
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 			continue
 		}
 		if err != nil {
-			return err
+			return fmt.Errorf("%s %s: %w", command, absPath(workDir), err)
 		}
 		if !info.IsDir() {
 			return nil
