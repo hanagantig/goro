@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -205,5 +206,34 @@ func TestUpdateAcceptsProjectWithOneAppFile(t *testing.T) {
 
 			assertMatchesFreshInit(t, dir, newConfig(t, dir))
 		})
+	}
+}
+
+// TestAppFilesMatchFreshInit: both lists of the internal/app files, the one update and add tell a
+// project by and the one in these tests, are kept by hand, so a new or renamed template must fail
+// here.
+func TestAppFilesMatchFreshInit(t *testing.T) {
+	dir := t.TempDir()
+	initProject(t, newConfig(t, dir))
+
+	generated := make([]string, 0, len(appFiles))
+	for path, e := range snapshot(t, dir) {
+		if ok, _ := filepath.Match("internal/app/*.go", path); ok && !e.isDir {
+			generated = append(generated, path)
+		}
+	}
+	slices.Sort(generated)
+
+	checked := make([]string, 0, len(commands.AppFiles))
+	for _, name := range commands.AppFiles {
+		checked = append(checked, "internal/app/"+name)
+	}
+	slices.Sort(checked)
+
+	if !slices.Equal(checked, generated) {
+		t.Errorf("appFiles in marker.go = %v, want the files init generates: %v", checked, generated)
+	}
+	if tested := slices.Sorted(slices.Values(appFiles)); !slices.Equal(tested, generated) {
+		t.Errorf("appFiles in the tests = %v, want the files init generates: %v", tested, generated)
 	}
 }
