@@ -63,3 +63,33 @@ func TestNoGoroYamlInTheCurrentDir(t *testing.T) {
 		}
 	}
 }
+
+// TestGoroYamlWithoutProject: update and add in a directory that holds goro.yaml but no goro
+// project fail, point to goro init and leave the directory as it is.
+func TestGoroYamlWithoutProject(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	for _, args := range [][]string{
+		{"update"},
+		{"update", "--dry-run"},
+		{"add", "usecase", "SignOut"},
+		{"add", "usecase", "SignOut", "--dry-run"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "goro.yaml"), []byte(projectConfig), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			before := files(t, dir)
+
+			out, err := goro(t, dir, args...)
+			if err == nil {
+				t.Errorf("goro %s without a project succeeded", strings.Join(args, " "))
+			}
+			if !strings.Contains(out, "goro init") {
+				t.Errorf("goro %s without a project doesn't point to goro init:\n%s", strings.Join(args, " "), out)
+			}
+			assertSameFiles(t, before, files(t, dir))
+		})
+	}
+}

@@ -25,6 +25,11 @@ type Options struct {
 // a Go file in internal/app carries the marker.
 var ErrProjectExists = errors.New("the work dir already holds a goro project; run goro update instead")
 
+// ErrNoProject is returned, wrapped, by Update and the Add functions when the work dir holds no
+// goro project: none of the internal/app files goro generates is there, with or without a marker.
+var ErrNoProject = errors.New("the work dir holds no goro project; run goro init to start one, " +
+	"or point work_dir in goro.yaml or --config to the project")
+
 // Action is what a run of Update does, or would do, with one path in the work dir.
 type Action string
 
