@@ -26,7 +26,8 @@ type goroYaml struct {
 }
 
 // readGoroYaml reads the goro.yaml at path for an add. add never asks for anything, so a
-// goro.yaml without app.name or app.work_dir is an error.
+// goro.yaml without app.name or app.work_dir is an error. So is a work dir without a goro project,
+// checked here so that it comes before any change to goro.yaml.
 func readGoroYaml(path string) (*goroYaml, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -45,6 +46,9 @@ func readGoroYaml(path string) (*goroYaml, error) {
 		return nil, fmt.Errorf("%s has no app.name; set it there, goro add doesn't ask for it", path)
 	case cfg.App.WorkDir == "":
 		return nil, fmt.Errorf("%s has no app.work_dir; set it there, for example to . for the directory that holds it", path)
+	}
+	if err := requireProject("add", cfg.App.WorkDir); err != nil {
+		return nil, err
 	}
 
 	doc, err := yamledit.Parse(data)

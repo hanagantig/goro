@@ -1,6 +1,9 @@
 package commands
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -57,4 +60,28 @@ func isGoroProject(workDir string) (bool, error) {
 	}
 
 	return false, nil
+}
+
+// appFiles are the internal/app files goro generates. Every goro project starts with them, so one
+// of them is enough to tell a project, also after the user deleted its marker to own it.
+var appFiles = []string{"app.go", "container.go", "database.go", "http.go", "logger.go"}
+
+// requireProject returns ErrNoProject, wrapped with command and workDir, unless workDir holds at
+// least one of appFiles. Unlike isGoroProject, which keeps init from adding to a project goro
+// still owns files of, it doesn't ask for a marker.
+func requireProject(command, workDir string) error {
+	for _, name := range appFiles {
+		info, err := os.Stat(filepath.Join(workDir, "internal", "app", name))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			return nil
+		}
+	}
+
+	return fmt.Errorf("%s %s: %w", command, absPath(workDir), ErrNoProject)
 }

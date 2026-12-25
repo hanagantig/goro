@@ -21,6 +21,7 @@ import (
 //   - a relative work_dir in goro.yaml counts from the directory that holds it, as in LoadConfig;
 //   - they never prompt: a goro.yaml without app.name or app.work_dir is an error that says what
 //     to set;
+//   - they refuse a work dir without a goro project with ErrNoProject, as Update does;
 //   - under opts.DryRun they print what Update would do and write nothing, goro.yaml included.
 //
 // They return the Report of that Update. goro.yaml is written first and isn't in the report.

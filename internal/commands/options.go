@@ -14,7 +14,8 @@ type Options struct {
 	// DryRun makes Init, Update and the Add functions print and return their actions without
 	// writing anything: one line per file whose action isn't unchanged, a unified diff for each
 	// overwrite, and nothing else. The goro.yaml that init would save or add would change comes
-	// first. It also leaves out the go mod steps. Init still refuses an existing goro project.
+	// first. It also leaves out the go mod steps. Init still refuses an existing goro project,
+	// and Update and the Add functions a work dir without one.
 	DryRun bool
 
 	// Out receives the printed report. Nil means os.Stdout.
