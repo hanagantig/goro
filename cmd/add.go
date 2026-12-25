@@ -31,7 +31,7 @@ It reads goro.yaml in the current directory, or the file --config names, and nev
 anything. It only inserts lines into goro.yaml: comments, blank lines and the order of keys stay
 as they are, and a list written as [a, b] is refused because it can't grow by a line. A change
 goro.yaml can't take, such as a name it lists already or a dependency it doesn't list, is an error
-and changes nothing.
+and changes nothing. It needs an existing goro project: run goro init first.
 
 Use --dry-run to see what add would do, with the goro.yaml diff, and write nothing.`,
 	Example: `  goro add usecase SignOut
