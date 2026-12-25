@@ -13,9 +13,10 @@ type Options struct {
 
 	// DryRun makes Init, Update and the Add functions print and return their actions without
 	// writing anything: one line per file whose action isn't unchanged, a unified diff for each
-	// overwrite, and nothing else. The goro.yaml that init would save or add would change comes
-	// first. It also leaves out the go mod steps. Init still refuses an existing goro project,
-	// and Update and the Add functions a work dir without one.
+	// overwrite, a closing hint when a file's action is skip-old-marker, and nothing else. The
+	// goro.yaml that init would save or add would change comes first. It also leaves out the go
+	// mod steps. Init still refuses an existing goro project, and Update and the Add functions a
+	// work dir without one.
 	DryRun bool
 
 	// Out receives the printed report. Nil means os.Stdout.
@@ -23,7 +24,7 @@ type Options struct {
 }
 
 // ErrProjectExists is returned, wrapped, by Init when the work dir already holds a goro project:
-// a Go file in internal/app carries the marker.
+// a Go file in internal/app carries the marker or the older header.
 var ErrProjectExists = errors.New("the work dir already holds a goro project; run goro update instead")
 
 // ErrNoProject is returned, wrapped, by Update and the Add functions when the work dir holds no
@@ -65,8 +66,8 @@ type FileAction struct {
 }
 
 // Report lists what Update did, or would do under DryRun: one entry per file goro generates and
-// per orphan, sorted by path. Dep files that goro doesn't create next to an unmarked usecase.go
-// or service.go aren't listed.
+// per orphan, sorted by path. Dep files that goro doesn't create next to a usecase.go or
+// service.go it skips (skip-unmarked, skip-old-marker) aren't listed.
 type Report struct {
 	Files []FileAction
 }

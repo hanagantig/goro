@@ -30,7 +30,8 @@ type plannedFile struct {
 //
 //   - a missing file is created;
 //   - a rendered file with the marker is goro's: it is overwritten when its content changes,
-//     unless the file in workDir lacks the marker, which makes it the user's;
+//     unless the file in workDir lacks the marker, which makes it the user's, or carries only the
+//     older header at a path other than containerPath, which goro skips too (ADR 0004);
 //   - a rendered file without the marker is the user's: once it exists, goro skips it.
 //
 // The plan is sorted by path.
@@ -95,11 +96,14 @@ func planFile(workDir, rel string, rendered []byte) (plannedFile, error) {
 	}
 	f.current = current
 
+	currentHeader := headerOf(current)
 	switch {
-	case !hasMarker(rendered):
+	case headerOf(rendered) == noMarker:
 		f.action = ActionSkip
-	case !hasMarker(current):
+	case currentHeader == noMarker:
 		f.action = ActionSkipUnmarked
+	case currentHeader == oldMarker && rel != containerPath:
+		f.action = ActionSkipOldMarker
 	case bytes.Equal(rendered, current):
 		f.action = ActionUnchanged
 	default:
@@ -110,13 +114,14 @@ func planFile(workDir, rel string, rendered []byte) (plannedFile, error) {
 }
 
 // dropDepFilesOfUserOwners leaves out the dep files goro would create next to a usecase.go or
-// service.go that lost its marker. That file belongs to the user and may still declare the
-// dependency interfaces, as files made by older goro versions do, so new dep files would declare
-// them twice (ADR 0001).
+// service.go that lost its marker or carries only the older header. goro doesn't write that file and
+// it may still declare the dependency interfaces, as files made by older goro versions do, so new
+// dep files would declare them twice (ADR 0001, ADR 0004).
 func dropDepFilesOfUserOwners(files []plannedFile) []plannedFile {
 	owned := make(map[string]bool)
 	for _, f := range files {
-		if f.action == ActionSkipUnmarked && isDepOwner(f.path) {
+		skipped := f.action == ActionSkipUnmarked || f.action == ActionSkipOldMarker
+		if skipped && isDepOwner(f.path) {
 			owned[path.Dir(f.path)] = true
 		}
 	}
