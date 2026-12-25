@@ -19,9 +19,9 @@ func printAction(w io.Writer, f plannedFile) {
 // printOldMarkerHint says why goro skipped the files with the older header and what the user can do
 // with them.
 func printOldMarkerHint(w io.Writer) {
-	fmt.Fprintf(w, "skip-old-marker: these files carry the header of older goro versions, which never regenerated them, "+
-		"so they may hold your edits and goro leaves them alone. To hand a file to goro, replace its header line with %q. "+
-		"To keep it as yours, delete the header line.\n", marker)
+	fmt.Fprintf(w, "skip-old-marker: these files carry the header of older goro versions and may hold your edits, "+
+		"so goro leaves them alone. To hand a file to goro, first move your edits out of it, then replace its header line with %q; "+
+		"the next update regenerates the file. To keep it as yours, delete the header line.\n", marker)
 }
 
 // printDryRun prints the plan and nothing else: one line per file whose action isn't unchanged,
