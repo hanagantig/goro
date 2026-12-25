@@ -3,6 +3,8 @@ package commands_test
 import (
 	"bytes"
 	"errors"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -54,6 +56,8 @@ func TestUpdateRefusesDirWithoutProject(t *testing.T) {
 				"internal/app/server.go": "package app\n",
 			},
 		},
+		{name: "a dir where internal/app is a file", files: map[string]string{"internal/app": "not a directory\n"}},
+		{name: "a dir where internal is a file", files: map[string]string{"internal": "not a directory\n"}},
 	}
 
 	for _, d := range dirs {
@@ -79,6 +83,37 @@ func TestUpdateRefusesDirWithoutProject(t *testing.T) {
 				}
 				assertNoChanges(t, before, snapshot(t, dir))
 			})
+		}
+	}
+}
+
+// TestUpdateNamesWorkDirWhenItCantCheck: when goro can't tell whether the work dir holds a project,
+// the error says which command failed and where, and nothing is written.
+func TestUpdateNamesWorkDirWhenItCantCheck(t *testing.T) {
+	dir := t.TempDir()
+	appDir := filepath.Join(dir, "internal", "app")
+	if err := os.MkdirAll(appDir, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	// A symlink to itself: stat fails, but not because the file is missing.
+	if err := os.Symlink("app.go", filepath.Join(appDir, "app.go")); err != nil {
+		t.Skipf("can't make a symlink: %v", err)
+	}
+
+	_, err := commands.Update(newConfig(t, dir), commands.Options{SkipGoMod: true, Out: io.Discard})
+
+	if err == nil {
+		t.Fatal("update succeeded, want an error")
+	}
+	if errors.Is(err, commands.ErrNoProject) {
+		t.Errorf("error = %v, want the stat error, not ErrNoProject", err)
+	}
+	if want := "update " + dir + ": "; !strings.HasPrefix(err.Error(), want) {
+		t.Errorf("error = %q, want it to start with %q", err, want)
+	}
+	for _, path := range []string{"internal/app/container.go", "internal/usecase", "main.go"} {
+		if exists(dir, path) {
+			t.Errorf("update wrote %s", path)
 		}
 	}
 }
